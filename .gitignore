@@ -2,3 +2,4 @@ bets.json
 .bets-key
 .ntfy-topic
 __pycache__/
+local_check.log
