@@ -3,7 +3,8 @@ Runs in GitHub Actions every 5 min during match hours, or on the laptop.
 Never repeats a ping: it reads the topic's recent history first.
 Config: bets.json (decrypted from bets.json.enc in the workflow). NTFY_TOPIC env var.
 """
-import json, os, re, time, urllib.request, pathlib
+import json, os, re, sys, time, urllib.request, pathlib
+sys.stdout.reconfigure(encoding="utf-8")
 
 HERE = pathlib.Path(__file__).parent
 TOPIC = os.environ.get("NTFY_TOPIC") or (HERE / ".ntfy-topic").read_text().strip()
@@ -116,7 +117,9 @@ def main():
         if k not in P:
             continue
         st = P[k]["header"]["status"]
-        if st.get("started") and not st.get("finished") and not seen(f"{label} has kicked off"):
+        mins = re.sub(r"\D", "", str((st.get("liveTime") or {}).get("short") or ""))
+        early = mins != "" and int(mins) <= 20  # no stale "kicked off" ping if the check starts late
+        if st.get("started") and not st.get("finished") and early and not seen(f"{label} has kicked off"):
             notify(f"{label} has kicked off. Bets are on. Close the app, I'll ping you if one wins.", "Kick-off", "soccer")
         if st.get("finished") and not seen(f"{label} has finished"):
             notify(f"{label} has finished. Bets settled. Come back and say 'results' to review.", "Game over", "checkered_flag")
