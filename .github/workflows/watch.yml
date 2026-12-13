@@ -1,0 +1,24 @@
+name: bet-watch
+# Every 5 min during UK match hours (UTC = UK time in winter). Sat/Sun 11:00-23:59, Mon-Fri 17:00-23:59.
+on:
+  schedule:
+    - cron: "3-58/5 11-23 * * 0,6"
+    - cron: "3-58/5 17-23 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: bet-watch
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt bets
+        env:
+          BETS_KEY: ${{ secrets.BETS_KEY }}
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -in bets.json.enc -out bets.json -pass env:BETS_KEY
+      - name: Check bets
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 check.py > /dev/null
