@@ -3,7 +3,7 @@ Runs in GitHub Actions every 5 min during match hours, or on the laptop.
 Never repeats a ping: it reads the topic's recent history first.
 Config: bets.json (decrypted from bets.json.enc in the workflow). NTFY_TOPIC env var.
 """
-import json, os, re, sys, time, urllib.request, pathlib
+import datetime as dt, json, os, re, sys, time, urllib.request, pathlib
 sys.stdout.reconfigure(encoding="utf-8")
 
 HERE = pathlib.Path(__file__).parent
@@ -121,7 +121,12 @@ def main():
         early = mins != "" and int(mins) <= 20  # no stale "kicked off" ping if the check starts late
         if st.get("started") and not st.get("finished") and early and not seen(f"{label} has kicked off"):
             notify(f"{label} has kicked off. Bets are on. Close the app, I'll ping you if one wins.", "Kick-off", "soccer")
-        if st.get("finished") and not seen(f"{label} has finished"):
+        try:  # 24 Dec fix: history only covers 12h, so old finished games re-pinged every day
+            ko = dt.datetime.fromisoformat(str(st.get("utcTime")).replace("Z", "+00:00"))
+            recent = dt.datetime.now(dt.timezone.utc) - ko < dt.timedelta(hours=6)
+        except Exception:
+            recent = False
+        if st.get("finished") and recent and not seen(f"{label} has finished"):
             notify(f"{label} has finished. Bets settled. Come back and say 'results' to review.", "Game over", "checkered_flag")
     for b in CFG["bets"]:
         if b.get("placed") is False or any(l[1] not in P for l in b["legs"]):
