@@ -17,7 +17,9 @@ def get(url):
 
 
 def fetch(slug):
-    h = get(f"https://www.fotmob.com/en-GB/matches/{slug}?t={int(time.time())}")
+    # 26 Dec fix: "#id" is ignored by the server and both games between two teams share one slug, so load the exact game by id
+    path = f"match/{slug.split('#')[1]}" if "#" in slug else f"matches/{slug}"
+    h = get(f"https://www.fotmob.com/en-GB/{path}?t={int(time.time())}")
     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', h, re.S)
     return json.loads(m.group(1))["props"]["pageProps"]
 
